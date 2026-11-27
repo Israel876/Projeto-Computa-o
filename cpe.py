@@ -1,3 +1,40 @@
+import json  # biblioteca padrão: guarda listas e dicionários em arquivo e lê de volta
+import os    # usada para ver se o arquivo já existe
+
+# Nome do arquivo onde os dados ficam guardados (maiúsculas = valor fixo, que não muda)
+ARQUIVO = "dados.json"
+
+# Salvar e carregar
+def carregar_dados():
+    # Na primeira vez que o programa roda, o arquivo ainda não existe:
+    # nesse caso devolve tudo vazio
+    if not os.path.exists(ARQUIVO):
+        return [], {}, []
+
+    # "r" = ler; encoding="utf-8" garante que acentos e ç sejam lidos certo
+    with open(ARQUIVO, "r", encoding="utf-8") as arquivo:
+        dados = json.load(arquivo)   # transforma o texto do arquivo de volta em dicionário
+
+    # .get(chave, padrão) devolve o padrão se a chave não existir no arquivo
+    rolos = dados.get("rolos", [])
+    configurações = dados.get("configurações", {})
+    pedidos = dados.get("pedidos", [])
+    return rolos, configurações, pedidos
+
+def salvar_dados(rolos, configurações, pedidos):
+    # Junta as três coisas em um único dicionário, que vira o conteúdo do arquivo
+    dados = {
+        "rolos": rolos,
+        "configurações": configurações,
+        "pedidos": pedidos,
+    }
+
+    # "w" = escrever (apaga o conteúdo antigo e grava tudo de novo)
+    with open(ARQUIVO, "w", encoding="utf-8") as arquivo:
+        # ensure_ascii=False mantém os acentos legíveis no arquivo
+        # indent=4 deixa o arquivo organizado para quem abrir e ler
+        json.dump(dados, arquivo, ensure_ascii=False, indent=4)
+
 # Dados e funções dos rolos
 def cadastrar_rolo(rolos):
     # Pede ao usuário os dados do rolo
@@ -75,8 +112,8 @@ def calcular_preço_final(filamento, energia, margem_percentual):
     
 # Menu
 def menu():
-    # Lista que guarda todos os rolos cadastrados (cada rolo é um dicionário)
-    rolos = []
+     # Carrega o que estava salvo (ou tudo vazio, na primeira vez)
+    rolos, configurações, pedidos = carregar_dados()
 
     while True:
         print("\n----- Seja Bem-Vindo ao CODY -----")
@@ -105,6 +142,7 @@ def menu():
             case 2:
                 print("\nCadastro de novo material")
                 cadastrar_rolo(rolos)   # pede os dados e adiciona o rolo à lista
+                salvar_dados(rolos, configurações, pedidos)   # grava logo depois da mudança
 
             case 3:
                 print("\nVamos criar um pedido!")
@@ -121,6 +159,3 @@ def menu():
 
 
 menu()
-
-#aaaaaaaaaaa
-print('ISRAEL')

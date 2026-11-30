@@ -109,10 +109,99 @@ def calcular_preço_final(filamento, energia, margem_percentual):
     # Converte a porcentagem digitada (20) para fração (0.20) e aplica sobre o custo total
     margem = margem_percentual / 100
     return (filamento + energia) * (1 + margem)
+
+# Pedidos
+def buscar_rolo(rolos, id_rolo):
+    # Percorre a lista procurando o rolo que tem o id informado
+    for rolo in rolos:
+        if rolo["id"] == id_rolo:
+            return rolo   # achou: devolve o rolo e encerra a função
+    return None           # percorreu tudo e não achou
+
+
+def criar_pedido(rolos, pedidos, configurações):
+    # Sem rolos cadastrados não dá para fazer um pedido
+    if not rolos:
+        print("Cadastre um rolo antes de criar um pedido.")
+        return
+
+    # Dados da peça (perguntar_número já aceita vírgula decimal)
+    solicitante = input("Nome do solicitante: ").strip()
+    peça = input("Nome da peça: ").strip()
+    gramas = perguntar_número("Gramas da peça")
+    horas = perguntar_número("Horas de impressão")
+
+    # Mostra o estoque e pede o id do rolo
+    print("\nRolos disponíveis:")
+    listar_estoque(rolos)
+    id_rolo = int(input("Id do rolo: "))
+    rolo = buscar_rolo(rolos, id_rolo)
+
+    # Confere o rolo antes de seguir; se algo estiver errado, sai da função
+    if rolo is None:
+        print("Rolo não encontrado.")
+        return
+    if gramas > rolo["gramas_restantes"]:
+        print(f"Este rolo só tem {rolo['gramas_restantes']:.0f} g restantes.")
+        return
+
+    # Mostra os valores atuais; Enter mantém, digitar outro atualiza
+    print("\nConfirme os valores do orçamento:")
+    pedir_configurações(configurações)
+
+    # Calcula o orçamento com as três funções
+    custo_filamento = calcular_custo_filamento(rolo, gramas)
+    custo_energia = calcular_custo_energia(
+        horas, configurações["potência_w"], configurações["preço_kwh"])
+    preço = calcular_preço_final(
+        custo_filamento, custo_energia, configurações["margem_percentual"])
+
+    # Mostra o detalhamento
+    print("\n--- Orçamento ---")
+    print(f"Filamento: R$ {custo_filamento:.2f}")
+    print(f"Energia:   R$ {custo_energia:.2f}")
+    print(f"Total:     R$ {preço:.2f}")
+
+    # Só cria o pedido se o usuário confirmar
+    confirma = input("\nConfirmar pedido? (s/n): ").strip().lower()
+    if confirma != "s":
+        print("Pedido não criado.")
+        return
+
+    # Monta o dicionário do pedido, como fizemos com o rolo
+    pedido = {
+        "id": len(pedidos) + 1,
+        "solicitante": solicitante,
+        "peça": peça,
+        "gramas": gramas,
+        "horas": horas,
+        "rolo_id": rolo["id"],   # guarda só o id do rolo, e não o rolo inteiro
+        "preço": preço,          # valor calculado na hora, não muda se o kWh mudar depois
+        "status": "na fila",
+    }
+    pedidos.append(pedido)
+    # Desconta as gramas do pedido do rolo, para o próximo pedido já enxergar o que sobrou
+    rolo["gramas_restantes"] = rolo["gramas_restantes"] - gramas
+
+    print(f"Pedido {pedido['id']} criado!")
+    print(f"Sobraram {rolo['gramas_restantes']:.0f} g no rolo {rolo['id']}.")
+
+
+def listar_fila(pedidos):
+    # Se não há pedidos, avisa e sai da função
+    if not pedidos:
+        print("Nenhum pedido na fila.")
+        return
+
+    # Uma linha por pedido
+    for p in pedidos:
+        print(f"[{p['id']}] {p['solicitante']} - {p['peça']} - "
+              f"{p['gramas']:.0f} g (rolo {p['rolo_id']}) - "
+              f"R$ {p['preço']:.2f} - {p['status']}")
     
 # Menu
 def menu():
-     # Carrega o que estava salvo (ou tudo vazio, na primeira vez)
+    # Carrega o que estava salvo (ou tudo vazio, na primeira vez)
     rolos, configurações, pedidos = carregar_dados()
 
     while True:
@@ -122,10 +211,12 @@ def menu():
         print("1. Verificar Estoque")
         print("2. Cadastrar novo Material")
         print("3. Criar Pedido")
-        print("4. Explicação do Cody")
-        print("5. Sair do Programa")
+        print("4. Ver Fila de Pedidos")
+        print("5. Concluir Impressão")
+        print("6. Explicação do Cody")
+        print("7. Sair do Programa")
 
-        opcao = input("\nEscolha um número (1-5): ")
+        opcao = input("\nEscolha um número (1-7): ")
 
         if not opcao.isdigit():
             print("\nDigite apenas números!")
@@ -146,16 +237,27 @@ def menu():
 
             case 3:
                 print("\nVamos criar um pedido!")
+                criar_pedido(rolos, pedidos, configurações)
+                # Salva sempre, até se o pedido foi recusado: as configurações
+                # que o usuário atualizou durante as perguntas também ficam guardadas
+                salvar_dados(rolos, configurações, pedidos)
 
             case 4:
-                print("\nOlá! Eu sou o CODY, seu assistente de laboratório.")
+                print("\nFila de pedidos:")
+                listar_fila(pedidos)
 
             case 5:
+                print("\nConcluir impressão: em breve!")   # será feito no próximo passo
+
+            case 6:
+                print("\nOlá! Eu sou o CODY, seu assistente de laboratório.")
+
+            case 7:
                 print("\nEncerrando o CODY. Até logo!")
                 break
 
             case _:
-                print("\nEscolha um número de 1 a 5.")
+                print("\nEscolha um número de 1 a 7.")
 
 
 menu()

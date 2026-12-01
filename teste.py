@@ -7,6 +7,7 @@ ARQUIVO = "dados.json"
 # Usar sempre estas constantes evita erro de digitação nas comparações
 STATUS_NA_FILA = "na fila"
 STATUS_CONCLUÍDO = "concluído"
+STATUS_CANCELADO = "cancelado"
 
 # Salvar e carregar
 def carregar_dados():
@@ -253,6 +254,53 @@ def concluir_impressao(pedidos):
     print(f"Pedido {pedido['id']} ({pedido['peça']}) concluído!")
     return True
 
+def cancelar_pedido(rolos, pedidos):
+    # Só os pedidos que ainda estão na fila podem ser cancelados
+    na_fila = filtrar_na_fila(pedidos)
+
+    # Se não sobrou nenhum, não há o que cancelar
+    if not na_fila:
+        print("Nenhum pedido na fila para cancelar.")
+        return False
+
+    print("\nPedidos na fila:")
+    listar_fila(na_fila)
+
+    texto = input("\nId do pedido a cancelar (Enter para voltar): ").strip()
+    if texto == "":
+        print("Nada foi alterado.")
+        return False
+    if not texto.isdigit():
+        print("Digite apenas números!")
+        return False
+
+    # Procura só entre os pedidos da fila
+    pedido = buscar_pedido(na_fila, int(texto))
+    if pedido is None:
+        print("Esse pedido não está na fila.")
+        return False
+
+    # Acha o rolo do pedido, porque é dele que as gramas voltam
+    rolo = buscar_rolo(rolos, pedido["rolo_id"])
+    if rolo is None:
+        print("Rolo do pedido não encontrado. Pedido não cancelado.")
+        return False
+
+    # Pede confirmação, porque a ação mexe no estoque
+    confirma = input(f"Cancelar o pedido {pedido['id']} "
+                     f"({pedido['peça']}, {pedido['gramas']:.0f} g)? (s/n): ").strip().lower()
+    if confirma != "s":
+        print("Nada foi alterado.")
+        return False
+
+    # Devolve as gramas ao rolo e marca o pedido como cancelado
+    rolo["gramas_restantes"] = rolo["gramas_restantes"] + pedido["gramas"]
+    pedido["status"] = STATUS_CANCELADO
+
+    print(f"Pedido {pedido['id']} cancelado!")
+    print(f"O rolo {rolo['id']} voltou a ter {rolo['gramas_restantes']:.0f} g.")
+    return True
+
 # Menu
 def menu():
     # Carrega o que estava salvo (ou tudo vazio, na primeira vez)
@@ -267,10 +315,11 @@ def menu():
         print("3. Criar Pedido")
         print("4. Ver Fila de Pedidos")
         print("5. Concluir Impressão")
-        print("6. Explicação do Cody")
-        print("7. Sair do Programa")
+        print("6. Cancelar Pedido")
+        print("7. Explicação do Cody")
+        print("8. Sair do Programa")
 
-        opcao = input("\nEscolha um número (1-7): ")
+        opcao = input("\nEscolha um número (1-8): ")
 
         if not opcao.isdigit():
             print("\nDigite apenas números!")
@@ -306,14 +355,20 @@ def menu():
                     salvar_dados(rolos, configurações, pedidos)
 
             case 6:
-                print("\nOlá! Eu sou o CODY, seu assistente de laboratório.")
+                print("\nVamos cancelar um pedido!")
+                # Só salva se algo mudou (o pedido e o rolo foram alterados)
+                if cancelar_pedido(rolos, pedidos):
+                    salvar_dados(rolos, configurações, pedidos)
 
             case 7:
+                print("\nOlá! Eu sou o CODY, seu assistente de laboratório.")
+
+            case 8:
                 print("\nEncerrando o CODY. Até logo!")
                 break
 
             case _:
-                print("\nEscolha um número de 1 a 7.")
+                print("\nEscolha um número de 1 a 8.")
 
 
 menu()

@@ -880,6 +880,8 @@ def explicar_cody():
     print("O CODY ajuda a organizar um laboratório de impressão 3D.")
     print("Ele controla o estoque de filamento, calcula o preço das peças,")
     print("guarda a fila de pedidos e gera PDFs.\n")
+    print("Projeto de Computação para Engenharia da Universidade de Brasília,")
+    print("desenvolvido pelos estudantes Israel Rodrigues e Lidiany Pereira.\n")
     print("Como usar, na ordem mais comum:")
     print("1. Cadastre os rolos de filamento (opção 2).")
     print("2. Crie um pedido (opção 4): o CODY calcula filamento + energia + margem de lucro")
